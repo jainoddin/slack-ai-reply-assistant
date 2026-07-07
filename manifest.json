@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Slack AI Reply Assistant",
+  "version": "1.0.0",
+  "description": "Professional AI-powered reply suggestions for Slack using Groq API",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://app.slack.com/*",
+    "https://api.groq.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://app.slack.com/*"],
+      "css": ["content.css"],
+      "js": ["config.js", "SlackReader.js", "AIService.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "toggle-panel": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+A",
+        "mac": "Command+Shift+A"
+      },
+      "description": "Toggle AI Panel"
+    }
+  }
+}

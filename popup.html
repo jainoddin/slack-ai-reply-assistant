@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="popup.css">
+  <title>Slack AI Reply Assistant</title>
+</head>
+<body>
+  <div class="container">
+    <h2>✨ Settings</h2>
+    <p class="subtitle">Configure your AI assistant</p>
+    
+    <div class="input-group">
+      <label for="api-key">Groq API Key (Free)</label>
+      <input type="password" id="api-key" placeholder="gsk_..." />
+      <div class="hint">Get your free key from <a href="https://console.groq.com/keys" target="_blank">console.groq.com</a></div>
+    </div>
+    
+    <button id="save-btn">Save Configuration</button>
+    <div id="status"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
