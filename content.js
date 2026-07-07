@@ -5,14 +5,21 @@ let lastMessagesHash = '';
 function injectUI() {
   if (document.getElementById('slack-ai-panel')) return;
 
+  const launcher = document.createElement('div');
+  launcher.id = 'slack-ai-launcher';
+  launcher.title = "Jain's AI Reply";
+  launcher.innerHTML = `<img src="${chrome.runtime.getURL('logo.png')}" alt="AI">`;
+  document.body.appendChild(launcher);
+
   const panel = document.createElement('div');
   panel.id = 'slack-ai-panel';
-  
+  panel.classList.add('hidden');
+
   panel.innerHTML = `
     <div class="ai-panel-header">
       <div class="ai-title">
-        <img src="https://drive.google.com/uc?id=16IyYPuHgTBDBnNPq4Gr3AZFFv3zInG34" alt="logo" style="width: 20px; height: 20px; vertical-align: middle; margin-right: 6px; border-radius: 4px;">
-        Jain's AI Reply Assistant
+        <img src="${chrome.runtime.getURL('logo.png')}" alt="logo" style="height: 40px; width: auto; max-width: 160px; margin-right: 8px; border-radius: 4px;">
+        <span>Jain's AI Reply</span>
       </div>
       <div class="ai-controls">
         <select id="ai-tone" title="Select Tone">
@@ -20,7 +27,7 @@ function injectUI() {
           <option value="friendly">Friendly</option>
           <option value="concise">Concise</option>
         </select>
-        <button id="ai-toggle-btn" title="Minimize/Maximize">_</button>
+        <button id="ai-toggle-btn" title="Close Panel">✕</button>
       </div>
     </div>
     <div class="ai-panel-content">
@@ -35,15 +42,21 @@ function injectUI() {
     </div>
   `;
   document.body.appendChild(panel);
-  
-  document.getElementById('ai-toggle-btn').addEventListener('click', () => {
-    panel.classList.toggle('minimized');
+
+  launcher.addEventListener('click', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    panel.classList.toggle('hidden');
   });
-  
+
+  document.getElementById('ai-toggle-btn').addEventListener('click', () => {
+    panel.classList.add('hidden');
+  });
+
   document.getElementById('ai-tone').addEventListener('change', () => {
     triggerAnalysis(true, false); // Force update on tone change
   });
-  
+
   document.getElementById('ai-generate-draft-btn').addEventListener('click', () => {
     triggerAnalysis(true, true); // Force update using draft
   });
@@ -52,18 +65,18 @@ function injectUI() {
 function updateRepliesUI(replies) {
   const container = document.getElementById('ai-replies');
   container.innerHTML = '';
-  
+
   // Convert all keys to lowercase to ensure we match them
   const normalizedReplies = {};
   for (let key in replies) {
     normalizedReplies[key.toLowerCase()] = replies[key];
   }
-  
+
   ['short', 'medium', 'detailed'].forEach(type => {
     // If AI used slightly different keys, try to find a match
     const replyText = normalizedReplies[type] || normalizedReplies[type + ' reply'] || null;
-    
-    if(replyText) {
+
+    if (replyText) {
       const div = document.createElement('div');
       div.className = 'ai-reply-box';
       div.innerHTML = `
@@ -109,7 +122,7 @@ function updateRepliesUI(replies) {
       slackReader.insertReply(text);
     });
   });
-  
+
   document.querySelectorAll('.ai-copy-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const text = decodeURIComponent(e.currentTarget.getAttribute('data-text'));
@@ -126,20 +139,20 @@ function playNotificationSound() {
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     const oscillator = audioCtx.createOscillator();
     const gainNode = audioCtx.createGain();
-    
+
     oscillator.type = 'sine';
     oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); // A5 note
     oscillator.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.1);
-    
+
     gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
     gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
-    
+
     oscillator.connect(gainNode);
     gainNode.connect(audioCtx.destination);
-    
+
     oscillator.start();
     oscillator.stop(audioCtx.currentTime + 0.5);
-  } catch(e) {
+  } catch (e) {
     console.error("Audio error", e);
   }
 }
@@ -149,16 +162,16 @@ let lastChatHash = '';
 async function triggerAnalysis(force = false, useDraft = false) {
   const messages = slackReader.getMessages();
   const chatTitle = slackReader.getChatTitle();
-  
+
   if (messages.length === 0) {
     document.getElementById('ai-error').innerText = "No messages found. (Slack UI might have changed, selectors failing)";
     document.getElementById('ai-error').style.display = 'block';
     return;
   }
-  
+
   const currentChatHash = JSON.stringify(messages);
   const isNewMessages = currentChatHash !== lastChatHash;
-  
+
   // Detect if there's a new message for notification
   if (isNewMessages && lastChatHash !== '') {
     const latestMessage = messages[messages.length - 1];
@@ -181,7 +194,7 @@ async function triggerAnalysis(force = false, useDraft = false) {
   const customDraft = document.getElementById('ai-draft-input') ? document.getElementById('ai-draft-input').value.trim() : '';
   const draftText = useDraft ? customDraft : '';
   const latestMessage = messages[messages.length - 1];
-  
+
   // If the last message is sent by the user AND they haven't typed any draft, wait for others
   if (!draftText && latestMessage.sender.toLowerCase().includes(CONFIG.USER_NAME.toLowerCase())) {
     document.getElementById('ai-loading').style.display = 'none';
@@ -190,12 +203,12 @@ async function triggerAnalysis(force = false, useDraft = false) {
     document.getElementById('ai-error').style.display = 'block';
     return;
   }
-  
+
   // Prevent duplicate API calls for the exact same draft state
   const hash = currentChatHash + draftText;
-  if (hash === lastMessagesHash && !force) return; 
+  if (hash === lastMessagesHash && !force) return;
   lastMessagesHash = hash;
-  
+
   document.getElementById('ai-loading').style.display = 'flex';
   document.getElementById('ai-replies').innerHTML = '';
   document.getElementById('ai-error').style.display = 'none';
@@ -208,7 +221,7 @@ async function triggerAnalysis(force = false, useDraft = false) {
     document.getElementById('ai-error').innerText = e.message;
     document.getElementById('ai-error').style.display = 'block';
     // Clear hash so it tries again on next update
-    lastMessagesHash = ''; 
+    lastMessagesHash = '';
   } finally {
     document.getElementById('ai-loading').style.display = 'none';
   }
@@ -225,7 +238,7 @@ const observer = new MutationObserver((mutations) => {
   if (!document.getElementById('slack-ai-panel')) {
     injectUI();
   }
-  
+
   clearTimeout(window.analysisTimeout);
   window.analysisTimeout = setTimeout(() => {
     triggerAnalysis();
@@ -242,25 +255,25 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       panel.classList.toggle('hidden');
     }
   }
-  sendResponse({status: "ok"});
+  sendResponse({ status: "ok" });
   return true;
 });
 
 // --- Slack "Always Online" Keep-Alive Feature ---
 function keepSlackActive() {
   console.log("🟢 [AI Reply Assistant] Always Online feature started (9:00 AM to 6:30 PM)!");
-  
+
   // Every 3 minutes, simulate activity to prevent Slack from setting status to 'Away'
   setInterval(() => {
     try {
       const now = new Date();
       const hours = now.getHours();
       const minutes = now.getMinutes();
-      
+
       const currentTimeInMinutes = hours * 60 + minutes;
       const startTimeInMinutes = 9 * 60; // 9:00 AM
       const endTimeInMinutes = 18 * 60 + 30; // 6:30 PM (18:30)
-      
+
       // Only keep active between 9:00 AM and 6:30 PM
       if (currentTimeInMinutes >= startTimeInMinutes && currentTimeInMinutes <= endTimeInMinutes) {
         // Simulate a random mouse movement
@@ -268,17 +281,17 @@ function keepSlackActive() {
           view: window, bubbles: true, cancelable: true,
           clientX: Math.random() * window.innerWidth, clientY: Math.random() * window.innerHeight
         }));
-        
+
         // Simulate pressing the Shift key
         document.dispatchEvent(new KeyboardEvent('keydown', {
           key: 'Shift', code: 'ShiftLeft', keyCode: 16, which: 16, bubbles: true
         }));
-        
+
         console.log("🟢 [AI Reply Assistant] Working hours: Fake activity dispatched to keep you online!");
       } else {
         console.log("🌙 [AI Reply Assistant] After hours: Letting Slack go to Away/Offline naturally.");
       }
-    } catch(e) {
+    } catch (e) {
       // Ignore errors silently
     }
   }, 3 * 60 * 1000); // 3 minutes
