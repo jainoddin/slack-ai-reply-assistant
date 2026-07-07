@@ -10,7 +10,10 @@ function injectUI() {
   
   panel.innerHTML = `
     <div class="ai-panel-header">
-      <div class="ai-title">✨ AI Reply Assistant</div>
+      <div class="ai-title">
+        <img src="https://drive.google.com/uc?id=16IyYPuHgTBDBnNPq4Gr3AZFFv3zInG34" alt="logo" style="width: 20px; height: 20px; vertical-align: middle; margin-right: 6px; border-radius: 4px;">
+        Jain's AI Reply Assistant
+      </div>
       <div class="ai-controls">
         <select id="ai-tone" title="Select Tone">
           <option value="professional">Professional</option>
