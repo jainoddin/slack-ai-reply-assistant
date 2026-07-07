@@ -1,8 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "Slack AI Reply Assistant",
+  "name": "Jain's AI Reply Assistant",
   "version": "1.0.0",
   "description": "Professional AI-powered reply suggestions for Slack using Groq API",
+  "icons": {
+    "16": "logo.png",
+    "48": "logo.png",
+    "128": "logo.png"
+  },
   "permissions": [
     "storage",
     "activeTab",
@@ -20,9 +25,18 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://app.slack.com/*"],
-      "css": ["content.css"],
-      "js": ["config.js", "SlackReader.js", "AIService.js", "content.js"],
+      "matches": [
+        "https://app.slack.com/*"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "js": [
+        "config.js",
+        "SlackReader.js",
+        "AIService.js",
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
@@ -34,5 +48,15 @@
       },
       "description": "Toggle AI Panel"
     }
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "logo.png"
+      ],
+      "matches": [
+        "https://app.slack.com/*"
+      ]
+    }
+  ]
 }
